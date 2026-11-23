@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2048</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="container">
+<header>
+<h1>2048</h1>
+<div class="scores">
+<div class="score-box"><span>SCORE</span><strong id="score">0</strong></div>
+<div class="score-box"><span>BEST</span><strong id="best">0</strong></div>
+</div>
+</header>
+<p class="instructions">Join the tiles, get to <strong>2048!</strong> Use arrow keys / WASD or swipe to move.</p>
+<div class="game-area">
+<div class="controls">
+<button data-dir="up">↑</button>
+<button data-dir="left">←</button>
+<button data-dir="down">↓</button>
+<button data-dir="right">→</button>
+</div>
+<div id="board" class="board"></div>
+<div class="actions">
+<button id="new-game">New Game</button>
+<button id="undo">Undo</button>
+</div>
+</div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
