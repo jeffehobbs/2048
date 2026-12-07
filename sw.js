@@ -35,11 +35,18 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   if (new URL(req.url).origin !== self.location.origin) return;
 
+  // stale-while-revalidate: serve the cache instantly (offline-safe),
+  // refresh it in the background so new deploys reach returning players.
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(cache => cache.put(req, copy));
-      return res;
-    }).catch(() => caches.match('./index.html')))
+    caches.match(req, { ignoreSearch: true }).then(hit => {
+      const network = fetch(req).then(res => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(cache => cache.put(req, copy));
+        }
+        return res;
+      }).catch(() => null);
+      return hit || network.then(res => res || caches.match('./index.html'));
+    })
   );
 });

@@ -13,6 +13,7 @@
   const overlayEl = document.getElementById('overlay');
   const overlayTitleEl = document.getElementById('overlay-title');
   const overlayBtnEl = document.getElementById('overlay-btn');
+  const overlayCancelEl = document.getElementById('overlay-cancel');
   const newGameBtn = document.getElementById('new-game');
   const undoBtn = document.getElementById('undo');
 
@@ -111,14 +112,34 @@
     floatEl.classList.add('show');
   }
 
-  function showOverlay(title, btnLabel, onBtn) {
+  let overlayState = null; // 'win' | 'over' | 'confirm' | null
+
+  function showOverlay(title, btnLabel, onBtn, cancel) {
     overlayTitleEl.textContent = title;
     overlayBtnEl.textContent = btnLabel;
     overlayBtnEl.onclick = onBtn;
+    if (cancel) {
+      overlayCancelEl.textContent = cancel.label;
+      overlayCancelEl.onclick = cancel.action;
+      overlayCancelEl.classList.remove('hidden');
+    } else {
+      overlayCancelEl.classList.add('hidden');
+    }
     overlayEl.classList.remove('hidden');
   }
 
+  function showWin() {
+    overlayState = 'win';
+    showOverlay('You win! 🎉', 'Keep going', hideOverlay);
+  }
+
+  function showGameOver() {
+    overlayState = 'over';
+    showOverlay('Game over', 'Try again', newGame);
+  }
+
   function hideOverlay() {
+    overlayState = null;
     overlayEl.classList.add('hidden');
   }
 
@@ -274,9 +295,9 @@
       if (generation !== gen) return;
       if (!won && allTiles().some(t => t.value >= WIN_VALUE)) {
         won = true;
-        showOverlay('You win! 🎉', 'Keep going', hideOverlay);
+        showWin();
       } else if (!canMove()) {
-        showOverlay('Game over', 'Try again', newGame);
+        showGameOver();
       }
     }, SLIDE_MS + 80);
   }
@@ -296,7 +317,24 @@
   });
 
 
-  newGameBtn.addEventListener('click', newGame);
+  // New Game asks for confirmation; Cancel puts back whatever was on screen
+  newGameBtn.addEventListener('click', () => {
+    const prev = overlayState;
+    overlayState = 'confirm';
+    showOverlay(
+      'Are you sure?',
+      'New Game',
+      newGame,
+      {
+        label: 'Cancel',
+        action: () => {
+          if (prev === 'over') showGameOver();
+          else if (prev === 'win') showWin();
+          else hideOverlay();
+        },
+      }
+    );
+  });
   undoBtn.addEventListener('click', undo);
 
   // Swipe on the board. touch-action:none on .board keeps the page from scrolling.

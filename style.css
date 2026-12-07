@@ -176,7 +176,10 @@ h1 { font-size: 46px; margin: 0; animation: popIn .5s ease; }
   padding: 10px 22px;
   cursor: pointer;
 }
+.overlay-buttons { display: flex; gap: 10px; }
 .overlay button:hover { background: #7d6a58; }
+.overlay #overlay-cancel { background: #bbada0; }
+.overlay #overlay-cancel:hover { background: #a99a8d; }
 .hidden { display: none !important; }
 
 .actions { display: flex; gap: 10px; }
