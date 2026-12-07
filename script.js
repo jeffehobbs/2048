@@ -252,7 +252,7 @@
 
   function showGameOver() {
     overlayState = 'over';
-    showOverlay('Game over', 'Try again', newGame);
+    showOverlay('Game over', 'Try Again', newGame);
   }
 
   function hideOverlay() {
