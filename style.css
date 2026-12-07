@@ -39,7 +39,10 @@ header {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-bottom: 8px;
+  width: min(520px, 100%); /* same track as board and actions */
+  margin: 0 auto 8px;
+  /* keep clear of the iOS home-screen (standalone) status-bar area */
+  padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
 }
 
 h1 { font-size: 46px; margin: 0; animation: popIn .5s ease; }

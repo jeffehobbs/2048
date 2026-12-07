@@ -155,7 +155,7 @@
   }
 
   function renderSoundBtn() {
-    soundBtn.textContent = soundOn ? 'Sound: on' : 'Sound: off';
+    soundBtn.textContent = soundOn ? 'Sound On' : 'Sound Off';
     soundBtn.setAttribute('aria-pressed', String(soundOn));
   }
 
@@ -180,7 +180,7 @@
 
   function renderHapticsBtn() {
     hapticsBtn.hidden = !canVibrate;
-    hapticsBtn.textContent = hapticsOn ? 'Vibrate: on' : 'Vibrate: off';
+    hapticsBtn.textContent = hapticsOn ? 'Vibrate On' : 'Vibrate Off';
     hapticsBtn.setAttribute('aria-pressed', String(hapticsOn));
   }
 
