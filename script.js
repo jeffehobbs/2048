@@ -15,8 +15,7 @@
   const overlayBtnEl = document.getElementById('overlay-btn');
   const newGameBtn = document.getElementById('new-game');
   const undoBtn = document.getElementById('undo');
-  const controls = document.querySelectorAll('.controls button');
-  const instructionsEl = document.querySelector('.instructions');
+
 
   const VECTORS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
 
@@ -268,7 +267,7 @@
     if (gained > 0) showScoreFloat(gained);
     renderScores();
     spawnRandom(); // .spawn animation delays it until the slide is done
-    instructionsEl.classList.add('dim');
+
 
     // 4. check end states once animations have settled
     setTimeout(() => {
@@ -296,7 +295,7 @@
     move(dir);
   });
 
-  controls.forEach(btn => btn.addEventListener('click', () => move(btn.dataset.dir)));
+
   newGameBtn.addEventListener('click', newGame);
   undoBtn.addEventListener('click', undo);
 
@@ -326,4 +325,12 @@
   buildBoard();
   bestEl.textContent = best;
   newGame();
+
+  /* ---------- PWA: full offline support ---------- */
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
 })();

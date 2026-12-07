@@ -1,13 +1,23 @@
 # 2048
 
-A small, dependency-free 2048 game. Open `index.html` in a browser — no build step.
+A small, dependency-free 2048 game that installs as a PWA and plays fully offline.
+Play it at **https://jeffehobbs.github.io/2048/**, or open `index.html` locally — no build step.
 
 ## Controls
 
 - **Keyboard:** arrow keys or WASD
-- **Touch:** swipe on the board, or use the on-screen D-pad
+- **Touch:** swipe anywhere on the board (the page never scrolls while you swipe)
 - **Undo:** up to 20 moves back
 - **New Game:** reset the board (best score is kept in `localStorage`)
+
+## Install / offline
+
+- Served as a PWA: `manifest.webmanifest` plus a service worker (`sw.js`) that precaches
+  the whole app shell (HTML, CSS, JS, manifest, icons) on first load.
+- After the first visit the game runs with **no network at all** — reload with the network
+  off and it still loads and plays.
+- Installable from the browser address bar / "Add to Home Screen"; icons include a
+  maskable variant for Android and an apple-touch-icon for iOS.
 
 ## How the animations work
 
@@ -21,6 +31,5 @@ A small, dependency-free 2048 game. Open `index.html` in a browser — no build 
 
 ## Layout
 
-- Desktop (≥601px): D-pad and actions in a left column, 520px board on the right.
-- Mobile (≤600px): everything stacked and sized to fit the viewport without scrolling;
-  swiping on the board never scrolls the page.
+- One centered column: score header, square board (up to 520px), actions below.
+- Mobile (≤600px): tighter gaps and type so everything fits the viewport without scrolling.
