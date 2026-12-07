@@ -7,7 +7,8 @@ Play it at **https://jeffehobbs.github.io/2048/**, or open `index.html` locally 
 
 - **Keyboard:** arrow keys or WASD
 - **Touch:** swipe anywhere on the board (the page never scrolls while you swipe)
-- **Undo:** up to 20 moves back
+- **Undo:** up to 20 moves back, with the pieces sliding home
+- **Sound:** subtle synthesized effects (Web Audio, no audio files) — a soft whoosh while tiles slide and a soft thock when they snap together, pitched slightly higher for bigger merges. Toggle with the **Sound** button; the choice is saved
 - **New Game:** reset the board (best score is kept in `localStorage`)
 
 ## Install / offline
@@ -27,6 +28,12 @@ Play it at **https://jeffehobbs.github.io/2048/**, or open `index.html` locally 
   then the result **pops with a glow** and shows its new number.
 - New tiles **scale in** right after the slide finishes.
 - Merges float a **+score** indicator over the score box.
+- **Undo** replays the last move backwards: tiles slide back to where they came
+  from, a merged pair pops apart again at the cell they met, and the tile that
+  spawned on that move shrinks away.
+- **Sound** is generated in code at play time (band-passed noise for slides, a
+  short sine thock for merges), so it works offline and adds no assets; thocks
+  for simultaneous merges fire 45ms apart so they stay audible as separate events.
 - Win / game over are shown as an overlay on the board instead of a browser alert.
 
 ## Layout

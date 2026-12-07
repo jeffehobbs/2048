@@ -16,6 +16,7 @@
   const overlayCancelEl = document.getElementById('overlay-cancel');
   const newGameBtn = document.getElementById('new-game');
   const undoBtn = document.getElementById('undo');
+  const soundBtn = document.getElementById('sound-toggle');
 
 
   const VECTORS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
@@ -78,6 +79,78 @@
     tileEls.set(id, el);
     return el;
   }
+
+  /* ---------- sound (synthesized with Web Audio, no audio files) ---------- */
+
+  let audioCtx = null;
+  let soundOn = localStorage.getItem('2048-sound') !== 'off';
+
+  // AudioContexts may only start inside a user gesture; every play* call
+  // happens on one (keydown / click / touchend), so lazy creation is safe.
+  function ensureAudio() {
+    if (!soundOn) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  // board slide: brief band-passed noise whoosh, quiet
+  function playSlide() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const dur = 0.12;
+    const src = ctx.createBufferSource();
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const p = i / d.length;
+      d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * p); // fade in/out envelope
+    }
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 0.7;
+    filter.frequency.setValueAtTime(700, t);
+    filter.frequency.exponentialRampToValueAtTime(260, t + dur);
+    const gain = ctx.createGain();
+    gain.gain.value = 0.06;
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(t);
+  }
+
+  // merge snap: soft low thock whose pitch rises a little with the result
+  function playMerge(value) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const base = 160 + Math.log2(Math.max(value, 4) / 2) * 20;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(base * 1.5, t);
+    osc.frequency.exponentialRampToValueAtTime(base, t + 0.08);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.1, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.16);
+  }
+
+  function renderSoundBtn() {
+    soundBtn.textContent = soundOn ? 'Sound: on' : 'Sound: off';
+    soundBtn.setAttribute('aria-pressed', String(soundOn));
+  }
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    localStorage.setItem('2048-sound', soundOn ? 'on' : 'off');
+    renderSoundBtn();
+    if (soundOn) ensureAudio();
+  });
 
   function spawnTile(r, c, value, animate) {
     const tile = { id: ++tileSeq, value, r, c };
@@ -186,6 +259,7 @@
     generation++;
     const gen = generation;
     hideOverlay();
+    playSlide();
 
     const snapIds = new Set(snap.tiles.map(t => t.id));
 
@@ -310,6 +384,7 @@
       merges.map(m => ({ source: m.source.id, r: m.target.r, c: m.target.c }));
 
     score += gained;
+    playSlide();
 
     // 1. every surviving tile slides to its new cell (CSS transition on left/top)
     for (const tile of allTiles()) {
@@ -319,7 +394,7 @@
 
     const gen = generation;
 
-    for (const { target, source } of merges) {
+    merges.forEach(({ target, source }, i) => {
       // 2. absorbed tile slides onto the merge cell, shrinks, then disappears
       const el = tileEls.get(source.id);
       if (el) {
@@ -331,11 +406,13 @@
           tileEls.delete(source.id);
         }, SLIDE_MS + 20);
       }
-      // 3. once the tiles meet, the result shows its new number and pops
+      // 3. once the tiles meet, the result shows its new number and pops;
+      //    simultaneous merges thock in sequence so they stay distinguishable
       const tEl = tileEls.get(target.id);
       if (tEl) {
         setTimeout(() => {
           if (generation !== gen) return;
+          playMerge(target.value);
           tEl.dataset.value = target.value;
           tEl.textContent = target.value;
           tEl.classList.remove('pop');
@@ -344,9 +421,9 @@
           setTimeout(() => {
             if (generation === gen) tEl.classList.remove('pop');
           }, 300);
-        }, SLIDE_MS);
+        }, SLIDE_MS + i * 45);
       }
-    }
+    });
 
     if (gained > 0) showScoreFloat(gained);
     renderScores();
@@ -425,6 +502,7 @@
 
   buildBoard();
   bestEl.textContent = best;
+  renderSoundBtn();
   newGame();
 
   /* ---------- PWA: full offline support ---------- */
