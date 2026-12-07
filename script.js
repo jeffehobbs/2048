@@ -182,7 +182,7 @@
     filter.frequency.setValueAtTime(700, t);
     filter.frequency.exponentialRampToValueAtTime(260, t + dur);
     const gain = ctx.createGain();
-    gain.gain.value = 0.06;
+    gain.gain.value = 0.04;
     src.connect(filter).connect(gain).connect(ctx.destination);
     src.start(t);
   }
