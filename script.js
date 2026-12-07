@@ -103,12 +103,64 @@
       kick.start(0);
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
+    declarePlaybackSession();
     return audioCtx;
   }
 
-  // unlock on the first gesture anywhere (not only board swipes), once
-  window.addEventListener('pointerdown', () => ensureAudio(), { once: true });
-  window.addEventListener('keydown', () => ensureAudio(), { once: true });
+  // iOS routes Web Audio through the ringer ("ambient") session, so the
+  // hardware mute switch silences it while <audio>/<video> keep playing.
+  // Safari 16.4+ lets the page declare a playback session instead (WebKit
+  // bug 237322); on older iOS a looping silent media element keeps the page
+  // on the media channel. The playback session is exclusive, so other audio
+  // (music, podcasts) pauses while the game makes sound.
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let playbackDeclared = false;
+
+  function silentWavUri() {
+    const rate = 8000, samples = rate / 2; // 0.5s of silence (zero-filled)
+    const buf = new ArrayBuffer(44 + samples * 2);
+    const v = new DataView(buf);
+    const tag = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    tag(0, 'RIFF'); v.setUint32(4, 36 + samples * 2, true); tag(8, 'WAVE');
+    tag(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    tag(36, 'data'); v.setUint32(40, samples * 2, true);
+    const u8 = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < u8.length; i += 8192) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
+    }
+    return 'data:audio/wav;base64,' + btoa(bin);
+  }
+
+  function declarePlaybackSession() {
+    if (playbackDeclared) return;
+    if ('audioSession' in navigator) {
+      navigator.audioSession.type = 'playback';
+      playbackDeclared = true;
+      return;
+    }
+    if (!isIOS) return;
+    playbackDeclared = true;
+    const el = document.createElement('audio');
+    el.src = silentWavUri();
+    el.loop = true;
+    el.setAttribute('playsinline', '');
+    document.body.appendChild(el); // keep a live reference; audio renders nothing
+    el.play().catch(() => {});
+  }
+
+  // iOS can leave the context suspended (or re-suspend it) even after the
+  // kick, so nudge it on every gesture until it reports running; that way
+  // the very first swipe makes sound and no toggle round-trip is needed
+  function pokeAudio() {
+    const ctx = ensureAudio();
+    if (ctx && ctx.state !== 'running') ctx.resume();
+  }
+  ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(evt =>
+    window.addEventListener(evt, pokeAudio, { capture: true, passive: true }));
 
   // board slide: brief band-passed noise whoosh, quiet
   function playSlide() {
