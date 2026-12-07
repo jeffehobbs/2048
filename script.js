@@ -68,16 +68,21 @@
     el.style.top = `calc(${r} * (100% + var(--grid-gap)) / 4)`;
   }
 
-  function spawnTile(r, c, value, animate) {
-    const tile = { id: ++tileSeq, value, r, c };
-    board[r][c] = tile;
+  function createTileEl(id, value, r, c) {
     const el = document.createElement('div');
     el.className = 'tile';
     el.dataset.value = value;
     el.textContent = value;
     setPos(el, r, c);
     tilesLayer.appendChild(el);
-    tileEls.set(tile.id, el);
+    tileEls.set(id, el);
+    return el;
+  }
+
+  function spawnTile(r, c, value, animate) {
+    const tile = { id: ++tileSeq, value, r, c };
+    board[r][c] = tile;
+    const el = createTileEl(tile.id, value, r, c);
     if (animate) {
       el.classList.add('spawn');
       const gen = generation;
@@ -164,21 +169,76 @@
   }
 
   function pushHistory() {
-    history.push({ cells: board.flat().map(t => (t ? t.value : 0)), score });
+    history.push({
+      tiles: allTiles().map(t => ({ id: t.id, value: t.value, r: t.r, c: t.c })),
+      score,
+      merges: [], // filled in by move() so undo can replay merges in reverse
+    });
     if (history.length > HISTORY_LIMIT) history.shift();
   }
 
+  // Undo replays the last move backwards: surviving tiles slide back to their
+  // pre-move cells, absorbed tiles pop in at the merge cell and slide home,
+  // merged results revert their number with a pop, stray spawns shrink away.
   function undo() {
     const snap = history.pop();
     if (!snap) return;
     generation++;
-    clearTiles();
+    const gen = generation;
     hideOverlay();
-    score = snap.score;
+
+    const snapIds = new Set(snap.tiles.map(t => t.id));
+
+    // 1. anything on the board that isn't in the snapshot shrinks away
+    for (const [id, el] of [...tileEls]) {
+      if (snapIds.has(id)) continue;
+      el.classList.add('absorbing');
+      setTimeout(() => {
+        if (generation !== gen) return;
+        el.remove();
+        tileEls.delete(id);
+      }, SLIDE_MS + 20);
+    }
+
+    // 2. rebuild the model from the snapshot
     board = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
-    snap.cells.forEach((v, i) => {
-      if (v) spawnTile(Math.floor(i / SIZE), i % SIZE, v, false);
-    });
+    for (const s of snap.tiles) {
+      board[s.r][s.c] = { id: s.id, value: s.value, r: s.r, c: s.c };
+    }
+
+    // 3. slide every surviving tile back to where it came from
+    for (const s of snap.tiles) {
+      const el = tileEls.get(s.id);
+      if (el) {
+        el.classList.remove('absorbing', 'pop', 'spawn');
+        setPos(el, s.r, s.c);
+        if (el.dataset.value !== String(s.value)) {
+          // undoing a merge: the doubled number reverts once the tiles separate
+          setTimeout(() => {
+            if (generation !== gen) return;
+            el.dataset.value = s.value;
+            el.textContent = s.value;
+            el.classList.add('pop');
+            setTimeout(() => {
+              if (generation === gen) el.classList.remove('pop');
+            }, 300);
+          }, SLIDE_MS);
+        }
+      } else {
+        // 4. an absorbed tile: pop in at the cell it merged into, then slide home
+        const m = snap.merges.find(mm => mm.source === s.id);
+        const fresh = createTileEl(s.id, s.value, m ? m.r : s.r, m ? m.c : s.c);
+        fresh.classList.add('spawn');
+        setTimeout(() => {
+          if (generation === gen) fresh.classList.remove('spawn');
+        }, 400);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (generation === gen) setPos(fresh, s.r, s.c);
+        }));
+      }
+    }
+
+    score = snap.score;
     renderScores();
   }
 
@@ -245,6 +305,9 @@
       history.pop();
       return;
     }
+
+    history[history.length - 1].merges =
+      merges.map(m => ({ source: m.source.id, r: m.target.r, c: m.target.c }));
 
     score += gained;
 
