@@ -2,33 +2,43 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>2048</title>
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 <div class="container">
-<header>
-<h1>2048</h1>
-<div class="scores">
-<div class="score-box"><span>SCORE</span><strong id="score">0</strong></div>
-<div class="score-box"><span>BEST</span><strong id="best">0</strong></div>
-</div>
-</header>
-<p class="instructions">Join the tiles, get to <strong>2048!</strong> Use arrow keys / WASD or swipe to move.</p>
-<div class="game-area">
-<div class="controls">
-<button data-dir="up">↑</button>
-<button data-dir="left">←</button>
-<button data-dir="down">↓</button>
-<button data-dir="right">→</button>
-</div>
-<div id="board" class="board"></div>
-<div class="actions">
-<button id="new-game">New Game</button>
-<button id="undo">Undo</button>
-</div>
-</div>
+  <header>
+    <h1>2048</h1>
+    <div class="scores">
+      <div class="score-box">
+        <span>SCORE</span>
+        <strong id="score">0</strong>
+        <em id="score-float"></em>
+      </div>
+      <div class="score-box"><span>BEST</span><strong id="best">0</strong></div>
+    </div>
+  </header>
+  <p class="instructions">Match tiles to reach <strong>2048</strong> — arrow keys / WASD, or swipe the board.</p>
+  <div class="game-area">
+    <div class="controls" aria-label="Move controls">
+      <button data-dir="up" aria-label="Move up">↑</button>
+      <button data-dir="left" aria-label="Move left">←</button>
+      <button data-dir="down" aria-label="Move down">↓</button>
+      <button data-dir="right" aria-label="Move right">→</button>
+    </div>
+    <div class="board-wrap">
+      <div id="board" class="board" aria-label="2048 board"></div>
+      <div id="overlay" class="overlay hidden" role="dialog" aria-live="polite">
+        <h2 id="overlay-title"></h2>
+        <button id="overlay-btn"></button>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="new-game">New Game</button>
+      <button id="undo">Undo</button>
+    </div>
+  </div>
 </div>
 <script src="script.js"></script>
 </body>
