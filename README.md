@@ -8,7 +8,7 @@ Play it at **https://jeffehobbs.github.io/2048/**, or open `index.html` locally 
 - **Keyboard:** arrow keys or WASD
 - **Touch:** swipe anywhere on the board (the page never scrolls while you swipe)
 - **Undo:** up to 20 moves back, with the pieces sliding home
-- **Sound:** subtle synthesized effects (Web Audio, no audio files) — a soft whoosh while tiles slide and a soft thock when they snap together, pitched slightly higher for bigger merges. Toggle with the **Sound** button; the choice is saved
+- **Sound:** subtle synthesized effects (Web Audio, no audio files) — a soft whoosh while tiles slide and a soft thock when they snap together, pitched slightly higher for bigger merges. Toggle with the **Sound** button; the choice is saved. On iPhone, flip the ringer/silent switch off — iOS mutes Web Audio while the hardware switch is on
 - **New Game:** reset the board (best score is kept in `localStorage`)
 
 ## Install / offline

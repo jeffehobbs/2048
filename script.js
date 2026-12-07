@@ -92,10 +92,23 @@
     if (!soundOn) return null;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    if (!audioCtx) audioCtx = new AC();
+    if (!audioCtx) {
+      audioCtx = new AC();
+      // iOS Safari keeps the audio hardware idle until a gesture plays
+      // through it: kick it awake with a 1-sample silent buffer while we
+      // are still inside the gesture, otherwise the first sounds stay muted
+      const kick = audioCtx.createBufferSource();
+      kick.buffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+      kick.connect(audioCtx.destination);
+      kick.start(0);
+    }
     if (audioCtx.state === 'suspended') audioCtx.resume();
     return audioCtx;
   }
+
+  // unlock on the first gesture anywhere (not only board swipes), once
+  window.addEventListener('pointerdown', () => ensureAudio(), { once: true });
+  window.addEventListener('keydown', () => ensureAudio(), { once: true });
 
   // board slide: brief band-passed noise whoosh, quiet
   function playSlide() {
