@@ -196,6 +196,7 @@ h1 { font-size: 46px; margin: 0; animation: popIn .5s ease; }
   touch-action: manipulation;
 }
 .actions button:hover { background: #7d6a58; }
+.actions button[hidden] { display: none; }
 
 /* ---------- animations ---------- */
 

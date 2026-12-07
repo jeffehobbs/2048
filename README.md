@@ -39,4 +39,5 @@ Play it at **https://jeffehobbs.github.io/2048/**, or open `index.html` locally 
 ## Layout
 
 - One centered column: score header, square board (up to 520px), actions below.
+- Haptics: phones with the Vibration API (Android/Chrome) buzz when tiles combine — a short pulse, longer for bigger results. The "Vibrate" toggle hides itself on devices without vibration support (e.g. iOS).
 - Mobile (≤600px): tighter gaps and type so everything fits the viewport without scrolling.

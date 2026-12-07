@@ -17,6 +17,7 @@
   const newGameBtn = document.getElementById('new-game');
   const undoBtn = document.getElementById('undo');
   const soundBtn = document.getElementById('sound-toggle');
+  const hapticsBtn = document.getElementById('haptics-toggle');
 
 
   const VECTORS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
@@ -150,6 +151,31 @@
     localStorage.setItem('2048-sound', soundOn ? 'on' : 'off');
     renderSoundBtn();
     if (soundOn) ensureAudio();
+  });
+
+  // haptics: short buzz when tiles combine, longer for bigger results.
+  // Vibration API is Android/Chrome-only; on unsupported devices (e.g. iOS)
+  // the toggle stays hidden and this is a no-op.
+  const canVibrate = typeof navigator.vibrate === 'function';
+  let hapticsOn = localStorage.getItem('2048-haptics') !== 'off';
+
+  function vibrateMerge(value) {
+    if (!canVibrate || !hapticsOn) return;
+    const step = Math.log2(Math.max(value, 4)) - 1; // 4 -> 1, 8 -> 2, ...
+    navigator.vibrate(Math.min(12 + step * 5, 45));
+  }
+
+  function renderHapticsBtn() {
+    hapticsBtn.hidden = !canVibrate;
+    hapticsBtn.textContent = hapticsOn ? 'Vibrate: on' : 'Vibrate: off';
+    hapticsBtn.setAttribute('aria-pressed', String(hapticsOn));
+  }
+
+  hapticsBtn.addEventListener('click', () => {
+    hapticsOn = !hapticsOn;
+    localStorage.setItem('2048-haptics', hapticsOn ? 'on' : 'off');
+    renderHapticsBtn();
+    if (hapticsOn) navigator.vibrate(10); // confirm the new setting
   });
 
   function spawnTile(r, c, value, animate) {
@@ -413,6 +439,7 @@
         setTimeout(() => {
           if (generation !== gen) return;
           playMerge(target.value);
+          vibrateMerge(target.value);
           tEl.dataset.value = target.value;
           tEl.textContent = target.value;
           tEl.classList.remove('pop');
@@ -503,6 +530,7 @@
   buildBoard();
   bestEl.textContent = best;
   renderSoundBtn();
+  renderHapticsBtn();
   newGame();
 
   /* ---------- PWA: full offline support ---------- */
