@@ -182,8 +182,11 @@ h1 { font-size: 46px; margin: 0; animation: popIn .5s ease; }
 .overlay #overlay-cancel:hover { background: #a99a8d; }
 .hidden { display: none !important; }
 
-.actions { display: flex; gap: 10px; }
+/* actions row spans exactly the board width; buttons share it equally */
+.actions { display: flex; gap: 10px; width: min(520px, 100%); }
 .actions button {
+  flex: 1 1 0;
+  min-width: 0;
   font: inherit;
   font-weight: 700;
   white-space: nowrap;
@@ -254,12 +257,17 @@ h1 { font-size: 46px; margin: 0; animation: popIn .5s ease; }
   .score-box { min-width: 64px; padding: 6px 10px; }
   .score-box strong { font-size: 17px; }
   .game-area { gap: 12px; }
-  .actions button { padding: 8px 16px; }
+  .actions button { padding: 8px 6px; font-size: 14px; }
   .tile { font-size: 34px; }
   .tile[data-value="128"], .tile[data-value="256"], .tile[data-value="512"] { font-size: 28px; }
   .tile[data-value="1024"], .tile[data-value="2048"] { font-size: 23px; }
   .tile[data-value="4096"], .tile[data-value="8192"], .tile[data-value="16384"] { font-size: 19px; }
   .overlay h2 { font-size: 34px; }
+}
+
+@media (max-width: 400px) {
+  .actions { gap: 6px; }
+  .actions button { padding: 8px 2px; font-size: 12px; }
 }
 
 
