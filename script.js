@@ -420,6 +420,7 @@
   }
 
   function move(dir) {
+    if (introOpen()) return; // first-visit modal blocks play until dismissed
     const [dr, dc] = VECTORS[dir];
     const rows = [...Array(SIZE).keys()];
     const cols = [...Array(SIZE).keys()];
@@ -588,6 +589,26 @@
     if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_MIN) return;
     if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
     else move(dy > 0 ? 'down' : 'up');
+  });
+
+  /* ---------- first-visit intro modal ---------- */
+
+  const introEl = document.getElementById('intro');
+  const introCloseBtn = document.getElementById('intro-close');
+  const INTRO_KEY = '2048-intro-seen';
+
+  const introOpen = () => !introEl.classList.contains('hidden');
+
+  function closeIntro() {
+    introEl.classList.add('hidden');
+    localStorage.setItem(INTRO_KEY, '1');
+  }
+
+  if (!localStorage.getItem(INTRO_KEY)) introEl.classList.remove('hidden');
+  introCloseBtn.addEventListener('click', closeIntro);
+  introEl.addEventListener('click', e => { if (e.target === introEl) closeIntro(); });
+  window.addEventListener('keydown', e => {
+    if (introOpen() && e.key === 'Escape') closeIntro();
   });
 
   /* ---------- start ---------- */

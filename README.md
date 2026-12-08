@@ -10,6 +10,7 @@ Play it at **https://jeffehobbs.github.io/2048/**, or open `index.html` locally 
 - **Undo:** up to 20 moves back, with the pieces sliding home
 - **Sound:** subtle synthesized effects (Web Audio, no audio files) — a soft whoosh while tiles slide and a soft thock when they snap together, pitched slightly higher for bigger merges. Toggle with the **Sound** button; the choice is saved. On iPhone the game sounds play through the hardware mute switch: Safari 16.4+ declares a `playback` audio session, older iOS loops a silent media element to stay on the media channel (lock-screen media controls may appear). The playback session is exclusive, so other audio pauses while the game sounds
 - **New Game:** reset the board (best score is kept in `localStorage`)
+- **First visit:** a "How to play" modal explains the goal, rules and controls; dismissing it (button, Esc or backdrop) saves the choice so it never interrupts again
 
 ## Install / offline
 
