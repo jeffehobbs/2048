@@ -1,12 +1,13 @@
 /* 2048 service worker: precache the app shell, cache-first, offline-safe. */
 
-const CACHE = '2048-v5';
+const CACHE = '2048-v6';
 
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './script.js',
+  './highscores.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -305,6 +305,7 @@
   function showGameOver() {
     overlayState = 'over';
     showOverlay('Game Over', 'Try Again', newGame);
+    if (window.HighScores) HighScores.check('2048', score);
   }
 
   function hideOverlay() {
