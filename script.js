@@ -29,6 +29,7 @@
   let history = [];
   let generation = 0;      // invalidates pending timeouts after rebuilds
   let won = false;
+  let demoActive = false;   // attract mode: the demo AI plays behind the carousel
   let tilesLayer = null;
   const tileEls = new Map(); // tile id -> element
 
@@ -89,6 +90,7 @@
   // AudioContexts may only start inside a user gesture; every play* call
   // happens on one (keydown / click / touchend), so lazy creation is safe.
   function ensureAudio() {
+    if (demoActive) return null; // attract demo stays silent (also avoids pre-gesture AudioContext warnings)
     if (!soundOn) return null;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
@@ -225,7 +227,7 @@
   let hapticsOn = localStorage.getItem('2048-haptics') !== 'off';
 
   function vibrateMerge(value) {
-    if (!canVibrate || !hapticsOn) return;
+    if (!canVibrate || !hapticsOn || demoActive) return;
     const step = Math.log2(Math.max(value, 4)) - 1; // 4 -> 1, 8 -> 2, ...
     navigator.vibrate(Math.min(12 + step * 5, 45));
   }
@@ -267,7 +269,7 @@
 
   function renderScores() {
     scoreEl.textContent = score;
-    if (score > best) {
+    if (!demoActive && score > best) {
       best = score;
       localStorage.setItem('2048-best', String(best));
     }
@@ -527,6 +529,10 @@
     // 4. check end states once animations have settled
     setTimeout(() => {
       if (generation !== gen) return;
+      if (demoActive) {
+        if (!canMove()) newGame(); // silent demo restart; no overlay, no HighScores.check
+        return;
+      }
       if (!won && allTiles().some(t => t.value >= WIN_VALUE)) {
         won = true;
         showWin();
@@ -627,4 +633,130 @@
       navigator.serviceWorker.register('sw.js').catch(() => {});
     });
   }
+
+  /* ---------- attract mode: demo AI + high-score carousel ---------- */
+
+  let demoTimer = null;
+  let offAttract = null;
+
+  // Snake-weighted board heuristic: rewards big tiles toward the top-left
+  // corner and keeps cells open. Good enough to play an attract demo.
+  const W_SNAKE = [
+    [15, 14, 13, 12],
+    [8, 9, 10, 11],
+    [7, 6, 5, 4],
+    [0, 1, 2, 3],
+  ];
+
+  function gridFromBoard() {
+    const g = [];
+    for (let r = 0; r < SIZE; r++) {
+      const row = [];
+      for (let c = 0; c < SIZE; c++) row.push(board[r][c] ? board[r][c].value : 0);
+      g.push(row);
+    }
+    return g;
+  }
+
+  // Pure simulation of move(dir) on a number grid — no DOM, no game state.
+  function simMove(g, dir) {
+    const horizontal = dir === 'left' || dir === 'right';
+    const reverse = dir === 'right' || dir === 'down';
+    const out = [];
+    for (let r = 0; r < SIZE; r++) out.push(new Array(SIZE).fill(0));
+    let gained = 0;
+    let moved = false;
+    for (let i = 0; i < SIZE; i++) {
+      // collect this row/column's values in move order
+      const line = [];
+      for (let j = 0; j < SIZE; j++) {
+        const r = horizontal ? i : j;
+        const c = horizontal ? j : i;
+        if (g[r][c]) line.push(g[r][c]);
+      }
+      if (reverse) line.reverse();
+      // merge pass: adjacent equals combine once
+      const merged = [];
+      for (let k = 0; k < line.length; k++) {
+        if (k + 1 < line.length && line[k] === line[k + 1]) {
+          merged.push(line[k] * 2);
+          gained += line[k] * 2;
+          k++;
+        } else {
+          merged.push(line[k]);
+        }
+      }
+      // write back from the edge the tiles move toward
+      for (let pos = 0; pos < SIZE; pos++) {
+        const k = reverse ? SIZE - 1 - pos : pos;
+        const r = horizontal ? i : k;
+        const c = horizontal ? k : i;
+        out[r][c] = pos < merged.length ? merged[pos] : 0;
+        if (out[r][c] !== (g[r][c] || 0)) moved = true;
+      }
+    }
+    return { g: out, gained: gained, moved: moved };
+  }
+
+  function evalGrid(g) {
+    let weight = 0;
+    let empty = 0;
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const v = g[r][c];
+        if (!v) { empty++; continue; }
+        weight += v * W_SNAKE[r][c];
+      }
+    }
+    return weight + empty * 4000;
+  }
+
+  function demoThink() {
+    if (!demoActive || introOpen() || overlayState) return;
+    try {
+      const g = gridFromBoard();
+      let bestDir = null;
+      let bestScore = -Infinity;
+      const dirs = ['down', 'left', 'right', 'up'];
+      for (let d = 0; d < dirs.length; d++) {
+        const sim = simMove(g, dirs[d]);
+        if (!sim.moved) continue;
+        const s = sim.gained * 10 + evalGrid(sim.g);
+        if (s > bestScore) { bestScore = s; bestDir = dirs[d]; }
+      }
+      if (bestDir) move(bestDir); // the real move — board, score and animations all behave normally
+    } catch (err) {
+      /* the demo must never break the page */
+    }
+  }
+
+  function startAttract() {
+    if (demoActive || !window.HighScores) return;
+    demoActive = true;
+    newGame();
+    HighScores.attract('2048', {
+      rules: [
+        'GOAL: MERGE TILES UNTIL YOU REACH 2048',
+        'SAME NUMBERS COMBINE INTO THEIR SUM',
+        'A NEW TILE APPEARS AFTER EVERY MOVE',
+        'ARROW KEYS / WASD — OR SWIPE THE BOARD',
+        'THE GAME ENDS WHEN NOTHING CAN MOVE',
+      ],
+      tagline: 'SLIDE. MERGE. CONQUER.',
+      prompt: 'PRESS AN ARROW OR SWIPE',
+    });
+    offAttract = HighScores.onFirstInput(endAttract);
+    demoTimer = setInterval(demoThink, 620);
+  }
+
+  function endAttract() {
+    if (!demoActive) return;
+    demoActive = false;
+    if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+    if (offAttract) { offAttract(); offAttract = null; }
+    HighScores.attractStop();
+    newGame(); // a fresh board for the player
+  }
+
+  startAttract();
 })();
