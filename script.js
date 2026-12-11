@@ -634,10 +634,11 @@
     });
   }
 
-  /* ---------- attract mode: demo AI + high-score carousel ---------- */
+  /* ---------- attract mode: sequential screens (title → scores → rules → demo) ---------- */
 
   let demoTimer = null;
   let offAttract = null;
+  let attractLive = false;
 
   // Snake-weighted board heuristic: rewards big tiles toward the top-left
   // corner and keeps cells open. Good enough to play an attract demo.
@@ -730,10 +731,31 @@
     }
   }
 
-  function startAttract() {
-    if (demoActive || !window.HighScores) return;
+  // Start a fresh demo game. The demo only runs while the 'demo' screen is up.
+  function demoStart() {
+    if (demoActive) return;
     demoActive = true;
     newGame();
+    // The attract cycle has its own instructions screen; a first-visit intro
+    // modal would sit over the demo and freeze it (demoThink waits it out).
+    if (introOpen()) closeIntro();
+    if (!demoTimer) demoTimer = setInterval(demoThink, 620);
+  }
+
+  function demoStop() {
+    if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+    if (!demoActive) return;
+    demoActive = false;
+  }
+
+  function onAttractScreen(name) {
+    if (name === 'demo') demoStart();
+    else demoStop(); // title / scores / rules — the demo is not on screen
+  }
+
+  function startAttract() {
+    if (attractLive || !window.HighScores) return;
+    attractLive = true;
     HighScores.attract('2048', {
       rules: [
         'GOAL: MERGE TILES UNTIL YOU REACH 2048',
@@ -744,17 +766,18 @@
       ],
       tagline: 'SLIDE. MERGE. CONQUER.',
       prompt: 'PRESS AN ARROW OR SWIPE',
+      ownTitle: false, // 2048 has no title screen — the component draws the title card
+      onScreen: onAttractScreen,
     });
     offAttract = HighScores.onFirstInput(endAttract);
-    demoTimer = setInterval(demoThink, 620);
   }
 
   function endAttract() {
-    if (!demoActive) return;
-    demoActive = false;
-    if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+    if (!attractLive) return;
+    attractLive = false;
     if (offAttract) { offAttract(); offAttract = null; }
     HighScores.attractStop();
+    demoStop();
     newGame(); // a fresh board for the player
   }
 

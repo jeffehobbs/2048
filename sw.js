@@ -1,6 +1,6 @@
 /* 2048 service worker: precache the app shell, cache-first, offline-safe. */
 
-const CACHE = '2048-v9';
+const CACHE = '2048-v10';
 
 const ASSETS = [
   './',

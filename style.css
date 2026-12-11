@@ -6,6 +6,9 @@
   --slide: .13s;
   --text: #776e65;
   --text-light: #f9f6f2;
+  /* high-score/attract component keeps the game's own font —
+     Press Start 2P is deliberately NOT loaded by this game */
+  --hs-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --tile-2: #eee4da;    --tile-4: #ede0c8;
   --tile-8: #f2b179;    --tile-16: #f59563;
