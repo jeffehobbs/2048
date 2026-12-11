@@ -766,7 +766,9 @@
       ],
       tagline: 'SLIDE. MERGE. CONQUER.',
       prompt: 'PRESS AN ARROW OR SWIPE',
-      ownTitle: false, // 2048 has no title screen — the component draws the title card
+      host: '.board-wrap', // attract screens draw inside the board box, not the viewport
+      noTitle: true, // 2048 cycle is scores → demo only: no title, no instructions
+      noRules: true,
       onScreen: onAttractScreen,
     });
     offAttract = HighScores.onFirstInput(endAttract);
